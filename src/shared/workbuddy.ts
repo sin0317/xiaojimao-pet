@@ -79,7 +79,12 @@ export const WORKBUDDY_NEEDS_INPUT_TTL_MS = 10 * 60 * 1000;
  */
 export const WORKBUDDY_NEEDS_INPUT_LATCH_MS = 2 * 60 * 1000;
 export const WORKBUDDY_SESSION_TTL_MS = 3 * 60 * 60 * 1000;
-export const WORKBUDDY_DONE_TTL_MS = 30 * 60 * 1000;
+/**
+ * 完成态只在桌宠身上停留一小会儿就够。
+ * 之前是 30 分钟，多个对话一起开着时，早先完成的任务会一直堆着，
+ * 汇总成「已完成 ×3」——看起来像「全部完成」，其实只有刚那个是新的。
+ */
+export const WORKBUDDY_DONE_TTL_MS = 3 * 60 * 1000;
 export const WORKBUDDY_MAX_SESSIONS = 5;
 /** 任务刚起步的这段窗口里，没说清楚的通知一律当噪音丢掉 */
 export const WORKBUDDY_STARTUP_GRACE_MS = 2500;

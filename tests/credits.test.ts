@@ -167,19 +167,30 @@ export const tests = [
   {
     name: "grants: 只认生效中的发放，取最早到期",
     run(): void {
+      // 用相对时间，别写死日期——写死的话过几天就自然过期，测试会莫名其妙变红
+      const day = 24 * 60 * 60 * 1000;
+      const stamp = (offsetDays: number): string => {
+        const date = new Date(Date.now() + offsetDays * day);
+        const pad = (value: number) => String(value).padStart(2, "0");
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} 12:00:00`;
+      };
+
       const parsed = parsePackageGrants({
         data: {
           Accounts: [
-            { Status: 3, CycleEndTime: "2026-11-23 10:00:00" },
-            { Status: 0, CycleEndTime: "2026-11-30 23:59:59" },
-            { Status: 0, CycleEndTime: "2026-12-05 08:00:00" },
-            { Status: 0, CycleEndTime: "2027-11-13 23:00:00" }
+            { Status: 3, CycleEndTime: stamp(-3) },
+            { Status: 0, CycleEndTime: stamp(2) },
+            { Status: 0, CycleEndTime: stamp(9) },
+            { Status: 0, CycleEndTime: stamp(400) }
           ]
         }
       });
       assert.ok(parsed?.expiresAt);
-      assert.equal(new Date(parsed.expiresAt).getDate(), 30);
-      assert.equal(new Date(parsed.expiresAt).getMonth(), 10);
+
+      const picked = new Date(parsed.expiresAt);
+      const expected = new Date(Date.now() + 2 * day);
+      assert.equal(picked.getDate(), expected.getDate());
+      assert.equal(picked.getMonth(), expected.getMonth());
     }
   },
   {

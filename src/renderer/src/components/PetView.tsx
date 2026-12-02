@@ -345,7 +345,8 @@ export function PetView(): JSX.Element {
               <span className="task-badge__text">
                 <span className="task-badge__label">
                   {chip.label}
-                  {chip.count > 1 ? <em>×{chip.count}</em> : null}
+                  {/* 「任务中 ×3」有意义（确实三个在跑）；「已完成 ×3」容易让人以为刚全跑完了，不显示计数 */}
+                  {chip.count > 1 && chip.phase !== "done" ? <em>×{chip.count}</em> : null}
                 </span>
                 <span className="task-badge__project">{chip.agent}</span>
               </span>

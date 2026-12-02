@@ -101,6 +101,21 @@ export const tests = [
     }
   },
   {
+    name: "早先完成的任务不会和刚完成的堆成「已完成 ×N」",
+    run(): void {
+      const sessions = applyWorkBuddyEvents({}, [
+        event("UserPromptSubmit", { session_id: "old", prompt: "旧任务" }, T0),
+        event("Stop", { session_id: "old" }, T0 + 1000),
+        event("UserPromptSubmit", { session_id: "new", prompt: "新任务" }, T0 + 10 * 60_000),
+        event("Stop", { session_id: "new" }, T0 + 10 * 60_000 + 1000)
+      ]);
+
+      const status = summarizeWorkBuddy(sessions, T0 + 10 * 60_000 + 5000);
+      assert.equal(status.phase, "done");
+      assert.equal(status.sessions.filter((item) => item.phase === "done").length, 1, "只剩刚完成的那条");
+    }
+  },
+  {
     name: "idle_prompt 当作任务结束（Trae 掐断任务时不一定有 Stop）",
     run(): void {
       const sessions = sessionsOf([
