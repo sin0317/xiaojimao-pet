@@ -196,17 +196,23 @@ export const tests = [
   {
     name: "qoder: 套餐 + 资源包相加，到期取最近",
     run(): void {
+      const day = 24 * 60 * 60 * 1000;
+      const iso = (offsetDays: number): string =>
+        new Date(Date.now() + offsetDays * day).toISOString().slice(0, 10);
+
       const parsed = parseQoderUsage({
         qoderUsage: {
-          userQuota: { total: 2000, used: 500, remaining: 1500, expireAt: "2026-12-31" },
-          addOnQuota: { total: 700, used: 100, remaining: 600, expireAt: "2026-12-10" },
+          userQuota: { total: 2000, used: 500, remaining: 1500, expireAt: iso(20) },
+          addOnQuota: { total: 700, used: 100, remaining: 600, expireAt: iso(5) },
           orgResourcePackage: null
         }
       });
       assert.ok(parsed);
       assert.equal(parsed.remaining, 2100);
       assert.ok(parsed.expiresAt);
-      assert.equal(new Date(parsed.expiresAt!).getDate(), 10);
+      const picked = new Date(parsed.expiresAt);
+      const expected = new Date(Date.now() + 5 * day);
+      assert.equal(picked.getDate(), expected.getDate());
     }
   },
   {

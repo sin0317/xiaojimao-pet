@@ -129,6 +129,26 @@ export const tests = [
     }
   },
   {
+    name: "Trae 选完后的 Stop + idle 要清掉等你选，不能挂满 10 分钟",
+    run(): void {
+      const sessions = sessionsOf([
+        event("UserPromptSubmit", { prompt: "选个方案", agent: "Trae" }, T0),
+        event("Notification", { notification_type: "ask_user_question", agent: "Trae" }, T0 + 1000),
+        event("Stop", { agent: "Trae" }, T0 + 30_000),
+        event("Notification", { notification_type: "idle_prompt", agent: "Trae" }, T0 + 32_000)
+      ]);
+
+      assert.equal(sessions.s1.needsInputAt, null);
+      assert.equal(sessions.s1.phase, "done");
+      assert.equal(summarizeWorkBuddy(sessions, T0 + 40_000).phase, "done");
+      assert.notEqual(
+        summarizeWorkBuddy(sessions, T0 + 5 * 60_000).phase,
+        "needsInput",
+        "5 分钟后也不能还挂着等你选"
+      );
+    }
+  },
+  {
     name: "idle_prompt 不会盖掉「等你选」",
     run(): void {
       const sessions = sessionsOf([

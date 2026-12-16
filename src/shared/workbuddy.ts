@@ -293,10 +293,11 @@ export function applyWorkBuddyEvents(
 
       const explicit = notificationNeedsInput(payload);
 
-      // 「闲下来了」= 任务结束：Trae 的 Stop 有时不发（用户掐断任务时），
-      // 但 idle_prompt 一定会来，用它兜底比等 Stop 靠谱。
-      // 注意：正在「等你选」的会话不能被它判定成结束——问题还摆在那儿呢。
-      if (isIdleNotification(payload) && base.needsInputAt === null) {
+      // 「闲下来了」= 这一轮结束。
+      // Trae 例外：它问完问题、用户在界面里选完之后，不会再发 UserPromptSubmit / PostToolUse，
+      // 只发 Stop + idle_prompt。idle 如果因为「还在等你选」被丢掉，徽标会一直挂到 10 分钟 TTL。
+      // 实测 Trae 在问题还开着的时候不发 idle（可以干等 20 分钟），idle 只跟在 Stop 后面。
+      if (isIdleNotification(payload) && (base.needsInputAt === null || mergedAgent === "Trae")) {
         next[id] = {
           ...base,
           agent: mergedAgent,
@@ -351,8 +352,11 @@ export function applyWorkBuddyEvents(
 
     if (name === "Stop" || name === "FinalStop") {
       // 只在「刚问完就停」这个很短的窗口里保持等你选：
-      // 用户答完后模型继续跑、稍后才 Stop 的，不该再算「等你选」
+      // 用户答完后模型继续跑、稍后才 Stop 的，不该再算「等你选」。
+      // Trae 不走这个窗口：它问完不会立刻 Stop，Stop 只在这一轮真结束时才来
+      // （选完后往往 30 秒到 2 分钟就 Stop，正好全落在窗口里，结果徽标要挂满 10 分钟）。
       const latching =
+        mergedAgent !== "Trae" &&
         base.needsInputAt !== null &&
         at >= base.needsInputAt &&
         at - base.needsInputAt < WORKBUDDY_NEEDS_INPUT_LATCH_MS;
@@ -361,8 +365,9 @@ export function applyWorkBuddyEvents(
         ...base,
         agent: mergedAgent,
         project: mergedProject,
-        // 刚问过问题就 Stop：用户还没回答，保持「等你选」
         phase: latching ? "needsInput" : "done",
+        // 不保持时必须清掉，否则汇总还会按 needsInputAt 的 10 分钟 TTL 把「已完成」抬回「等你选」
+        needsInputAt: latching ? base.needsInputAt : null,
         updatedAt: at,
         title: summary || base.title
       };
