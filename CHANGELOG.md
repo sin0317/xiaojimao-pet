@@ -2,6 +2,17 @@
 
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 1.11.0 — 2026-12-27
+
+### 新增
+
+- **接入 Orca**：Orca 里的 AI agent 任务状态也显示在桌宠上
+  - 新增 Orca 桥接插件 `integrations/orca-bridge`：监听 `agent.status.changed`，
+    把 `working / blocked / waiting / done` 映射成「任务中 / 等你选 / 已完成」，
+    写到 `~/.xiaojimao/workbuddy-events/Orca/`
+  - 设置页「任务」里多一行 Orca 接入状态，诊断页也能看到 Orca 的事件
+  - Orca 的 `Stop` 不套「等你选」的 2 分钟保持窗口（状态由 Orca 自己上报），选完不会误挂「等你选」
+
 ## 1.10.8 — 2026-12-16
 
 ### 修复

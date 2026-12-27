@@ -1,0 +1,33 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "xiaojimao-orca-bridge",
+  "name": "小鸡毛桌宠状态桥",
+  "version": "0.1.0",
+  "description": "把 Orca 里 agent 的工作状态写成小鸡毛桌宠能读的状态文件。只写本地文件，不联网。",
+  "author": {
+    "name": "sin"
+  },
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.247"
+  },
+  "pluginApi": 1,
+  "main": "index.mjs",
+  "contributes": {
+    "events": [
+      {
+        "on": "agent.status.changed"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "workspace:read"
+    }
+  ]
+}

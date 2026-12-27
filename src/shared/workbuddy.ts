@@ -118,7 +118,8 @@ const AGENT_ALIASES: Record<string, string> = {
   dsh: "DeepSeek Harness",
   deepseek: "DeepSeek Harness",
   "deepseek-harness": "DeepSeek Harness",
-  "deepseek harness": "DeepSeek Harness"
+  "deepseek harness": "DeepSeek Harness",
+  orca: "Orca"
 };
 
 export function normalizeAgentName(raw: unknown): string {
@@ -355,8 +356,10 @@ export function applyWorkBuddyEvents(
       // 用户答完后模型继续跑、稍后才 Stop 的，不该再算「等你选」。
       // Trae 不走这个窗口：它问完不会立刻 Stop，Stop 只在这一轮真结束时才来
       // （选完后往往 30 秒到 2 分钟就 Stop，正好全落在窗口里，结果徽标要挂满 10 分钟）。
+      // Orca 也一样：它的状态是显式上报的（等你选完会先回 working 再 done），Stop 就是真结束。
       const latching =
         mergedAgent !== "Trae" &&
+        mergedAgent !== "Orca" &&
         base.needsInputAt !== null &&
         at >= base.needsInputAt &&
         at - base.needsInputAt < WORKBUDDY_NEEDS_INPUT_LATCH_MS;

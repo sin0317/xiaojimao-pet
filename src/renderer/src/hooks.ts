@@ -49,7 +49,8 @@ export function useSnapshot(): AppSnapshot {
     dogVisible: true,
     workBuddy: EMPTY_WORKBUDDY_STATUS,
     workBuddyIntegrations: [],
-    dshBridge: { installed: false, path: "" }
+    dshBridge: { installed: false, path: "" },
+    orcaBridge: { installed: false, path: "" }
   });
 
   useEffect(() => {

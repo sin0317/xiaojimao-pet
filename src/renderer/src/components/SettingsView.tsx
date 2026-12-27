@@ -627,7 +627,11 @@ function formatAgentDiag(item: AgentDiagnostics, labels: SettingsCopy): string {
   const parts: string[] = [];
 
   if (item.installed) {
-    parts.push(item.id === "dsh" ? labels.diagPluginInstalled : labels.workBuddyInstalled);
+    parts.push(
+      item.id === "dsh" || item.id === "orca"
+        ? labels.diagPluginInstalled
+        : labels.workBuddyInstalled
+    );
   } else if (item.detected) {
     parts.push(labels.workBuddyNotInstalled);
   } else {
@@ -1332,6 +1336,23 @@ export function SettingsView(): JSX.Element {
                   className={`pref-status ${snapshot.dshBridge.installed ? "is-on" : "is-off"}`}
                 >
                   {snapshot.dshBridge.installed
+                    ? labels.workBuddyInstalled
+                    : labels.workBuddyUnsupported}
+                </span>
+              }
+            />
+            <Row
+              label="Orca"
+              hint={
+                snapshot.orcaBridge.installed
+                  ? labels.workBuddyOrcaReadyHint
+                  : labels.workBuddyOrcaHint
+              }
+              control={
+                <span
+                  className={`pref-status ${snapshot.orcaBridge.installed ? "is-on" : "is-off"}`}
+                >
+                  {snapshot.orcaBridge.installed
                     ? labels.workBuddyInstalled
                     : labels.workBuddyUnsupported}
                 </span>

@@ -662,6 +662,12 @@ function dshBridgeStatus(): { installed: boolean; path: string } {
   return { installed: existsSync(join(dir, "index.js")), path: dir };
 }
 
+/** Orca 有自己的插件市场，状态桥是装在 Orca 里的一个插件 */
+function orcaBridgeStatus(): { installed: boolean; path: string } {
+  const dir = join(app.getPath("appData"), "orca", "plugins", "local.xiaojimao-orca-bridge");
+  return { installed: existsSync(join(dir, "current")), path: dir };
+}
+
 function snapshot(): AppSnapshot {
   return {
     appInfo: {
@@ -685,7 +691,8 @@ function snapshot(): AppSnapshot {
     focusActive,
     workBuddy: workBuddyStatus,
     workBuddyIntegrations,
-    dshBridge: dshBridgeStatus()
+    dshBridge: dshBridgeStatus(),
+    orcaBridge: orcaBridgeStatus()
   };
 }
 
@@ -1810,6 +1817,20 @@ async function buildDiagnostics(): Promise<Diagnostics> {
       detected: existsSync(join(home, ".dsh")),
       settingsPath: join(dshProfile, "cordis.patch.yml"),
       scriptPath: join(dshPlugin, "index.js"),
+      error: null
+    })
+  );
+
+  // Orca 走 Orca 插件：装在 appData/orca/plugins/local.xiaojimao-orca-bridge
+  const orcaBridge = orcaBridgeStatus();
+  agents.push(
+    toAgentDiagnostics({
+      id: "orca",
+      label: "Orca",
+      installed: orcaBridge.installed,
+      detected: existsSync(join(app.getPath("appData"), "orca")),
+      settingsPath: join(orcaBridge.path, "current"),
+      scriptPath: join(orcaBridge.path, "current"),
       error: null
     })
   );

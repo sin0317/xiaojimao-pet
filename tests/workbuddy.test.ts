@@ -149,6 +149,20 @@ export const tests = [
     }
   },
   {
+    name: "Orca 的 Stop 不再挂「等你选」，状态是它自己报的",
+    run(): void {
+      const sessions = sessionsOf([
+        event("UserPromptSubmit", { prompt: "跑个命令", agent: "Orca" }, T0),
+        event("PreToolUse", { tool_name: "AskUserQuestion", agent: "Orca" }, T0 + 1000),
+        event("Stop", { agent: "Orca" }, T0 + 30_000)
+      ]);
+
+      assert.equal(sessions.s1.agent, "Orca");
+      assert.equal(sessions.s1.needsInputAt, null);
+      assert.equal(sessions.s1.phase, "done");
+    }
+  },
+  {
     name: "idle_prompt 不会盖掉「等你选」",
     run(): void {
       const sessions = sessionsOf([
