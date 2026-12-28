@@ -661,6 +661,9 @@ export function SettingsView(): JSX.Element {
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [customEditorOpen, setCustomEditorOpen] = useState(settings.petAppearanceId === "custom");
   const [workBuddyBusy, setWorkBuddyBusy] = useState<AgentHookTarget | null>(null);
+  const [orcaBusy, setOrcaBusy] = useState(false);
+  const [orcaError, setOrcaError] = useState<string | null>(null);
+  const [orcaRemoved, setOrcaRemoved] = useState(false);
   const [agentDiag, setAgentDiag] = useState<Diagnostics | null>(null);
   const [diagCopied, setDiagCopied] = useState(false);
   const [linkStatuses, setLinkStatuses] = useState<Record<CreditAgentId, WorkBuddyLinkStatus | null>>(
@@ -866,6 +869,23 @@ export function SettingsView(): JSX.Element {
       }
     } finally {
       setWorkBuddyBusy(null);
+    }
+  }
+
+  async function disconnectOrca(): Promise<void> {
+    setOrcaBusy(true);
+    setOrcaError(null);
+    try {
+      const result = await window.pawpal.removeOrcaBridge();
+      if (!result?.ok) {
+        setOrcaError(result?.error || "移除 Orca 接入失败");
+        return;
+      }
+      setOrcaRemoved(true);
+    } catch (error) {
+      setOrcaError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setOrcaBusy(false);
     }
   }
 
@@ -1344,18 +1364,33 @@ export function SettingsView(): JSX.Element {
             <Row
               label="Orca"
               hint={
-                snapshot.orcaBridge.installed
+                orcaError ??
+                (snapshot.orcaBridge.installed
                   ? labels.workBuddyOrcaReadyHint
-                  : labels.workBuddyOrcaHint
+                  : orcaRemoved
+                    ? labels.workBuddyOrcaRemovedHint
+                    : labels.workBuddyOrcaHint)
               }
               control={
-                <span
-                  className={`pref-status ${snapshot.orcaBridge.installed ? "is-on" : "is-off"}`}
-                >
-                  {snapshot.orcaBridge.installed
-                    ? labels.workBuddyInstalled
-                    : labels.workBuddyUnsupported}
-                </span>
+                <div className="pref-button-group">
+                  <span
+                    className={`pref-status ${snapshot.orcaBridge.installed ? "is-on" : "is-off"}`}
+                  >
+                    {snapshot.orcaBridge.installed
+                      ? labels.workBuddyInstalled
+                      : labels.workBuddyNotInstalled}
+                  </span>
+                  {snapshot.orcaBridge.installed ? (
+                    <button
+                      type="button"
+                      className="pref-button"
+                      disabled={orcaBusy}
+                      onClick={() => void disconnectOrca()}
+                    >
+                      {labels.workBuddyRemove}
+                    </button>
+                  ) : null}
+                </div>
               }
             />
             <Row

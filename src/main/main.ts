@@ -1,8 +1,9 @@
-import { basename, extname, join, resolve, sep } from "node:path";
+import { basename, extname, isAbsolute, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { copyFile, mkdir, readdir, readFile, stat, unlink, writeFile, appendFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { copyFile, mkdir, readdir, readFile, rm, stat, unlink, writeFile, appendFile } from "node:fs/promises";
 import {
   app,
   BrowserWindow,
@@ -663,9 +664,116 @@ function dshBridgeStatus(): { installed: boolean; path: string } {
 }
 
 /** Orca 有自己的插件市场，状态桥是装在 Orca 里的一个插件 */
+const ORCA_BRIDGE_PLUGIN_ID = "local.xiaojimao-orca-bridge";
+
 function orcaBridgeStatus(): { installed: boolean; path: string } {
-  const dir = join(app.getPath("appData"), "orca", "plugins", "local.xiaojimao-orca-bridge");
+  const dir = join(app.getPath("appData"), "orca", "plugins", ORCA_BRIDGE_PLUGIN_ID);
   return { installed: existsSync(join(dir, "current")), path: dir };
+}
+
+function orcaCliCandidates(): string[] {
+  const names = process.platform === "win32" ? ["orca.exe", "orca.cmd", "orca"] : ["orca"];
+  const roots = [
+    process.env.LOCALAPPDATA,
+    join(homedir(), "AppData", "Local"),
+    process.env.ProgramFiles,
+    process.env["ProgramFiles(x86)"]
+  ].filter((item): item is string => Boolean(item));
+  const extras = roots.flatMap((root) => [
+    join(root, "Programs", "Orca", "resources", "bin", "orca.exe"),
+    join(root, "Orca", "resources", "bin", "orca.exe"),
+    join(root, "Programs", "orca", "orca.exe")
+  ]);
+  extras.push(join("D:", "Software", "sin-tools", "Orca", "resources", "bin", "orca.exe"));
+  return [...names, ...extras];
+}
+
+function isEnoent(error: unknown): boolean {
+  return Boolean(
+    error && typeof error === "object" && "code" in error && (error as { code?: string }).code === "ENOENT"
+  );
+}
+
+function runCommand(
+  command: string,
+  args: string[],
+  timeoutMs = 30_000
+): Promise<{ code: number; stdout: string; stderr: string }> {
+  return new Promise((resolvePromise, reject) => {
+    const child = spawn(command, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+    const finish = (callback: () => void): void => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      callback();
+    };
+    const timer = setTimeout(() => {
+      child.kill();
+      finish(() => reject(new Error("Orca CLI 超时（30 秒无响应）")));
+    }, timeoutMs);
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
+      stdout = `${stdout}${chunk}`.slice(-4000);
+    });
+    child.stderr.on("data", (chunk: string) => {
+      stderr = `${stderr}${chunk}`.slice(-4000);
+    });
+    child.once("error", (error) => finish(() => reject(error)));
+    child.once("close", (code) => finish(() => resolvePromise({ code: code ?? 1, stdout, stderr })));
+  });
+}
+
+/**
+ * 卸载 Orca 桥接插件并清掉它写过的事件目录。
+ * CLI 找不到时试常见安装目录；任何失败都原样返回，不把界面标成已移除。
+ */
+async function uninstallOrcaBridge(): Promise<{ ok: boolean; error: string | null }> {
+  let sawCommand = false;
+  for (const command of orcaCliCandidates()) {
+    if (isAbsolute(command) && !existsSync(command)) continue;
+    try {
+      const result = await runCommand(command, ["plugin", "uninstall", ORCA_BRIDGE_PLUGIN_ID]);
+      sawCommand = true;
+      if (result.code !== 0) {
+        const detail = (result.stderr || result.stdout).trim();
+        return {
+          ok: false,
+          error: detail
+            ? `卸载 Orca 插件失败：${detail}`
+            : `卸载 Orca 插件失败（退出码 ${result.code}）`
+        };
+      }
+      break;
+    } catch (error) {
+      if (isEnoent(error)) continue;
+      return {
+        ok: false,
+        error: `无法运行 Orca CLI：${error instanceof Error ? error.message : String(error)}`
+      };
+    }
+  }
+
+  if (!sawCommand) {
+    return {
+      ok: false,
+      error: "找不到 Orca CLI（orca）。请确认已安装，且 orca 在 PATH 或常见安装目录里。"
+    };
+  }
+
+  try {
+    await rm(join(resolveWorkBuddyEventDir(), "Orca"), { recursive: true, force: true });
+  } catch (error) {
+    return {
+      ok: false,
+      error: `插件已卸载，但删除事件目录失败：${error instanceof Error ? error.message : String(error)}`
+    };
+  }
+
+  return { ok: true, error: null };
 }
 
 function snapshot(): AppSnapshot {
@@ -2434,6 +2542,13 @@ function registerIpc(): void {
     await uninstallAgentHooks(target);
     await refreshWorkBuddyIntegration();
     return workBuddyIntegrations.find((item) => item.id === target) ?? null;
+  });
+  ipcMain.handle("orca:remove-bridge", async () => {
+    try {
+      return await uninstallOrcaBridge();
+    } finally {
+      await refreshWorkBuddyIntegration();
+    }
   });
   ipcMain.on("workbuddy:open-event-dir", openWorkBuddyEventDir);
   ipcMain.on("workbuddy:show-status", showWorkBuddyDetails);

@@ -301,6 +301,7 @@ export const I18N = {
       workBuddyDshHint: "DeepSeek Harness 没有钩子配置，要装一个桥接插件（见 README「DeepSeek Harness 接入」）",
       workBuddyOrcaReadyHint: "Orca 桥接插件已装；Orca 里 agent 的状态会同步到桌宠。",
       workBuddyOrcaHint: "Orca 要装桥接插件才能上报状态（见 README「Orca 接入」）",
+      workBuddyOrcaRemovedHint: "已卸载 Orca 桥接插件，并删除事件目录。",
       diagnosticsHelp:
         "看每个 agent 装没装、这次运行有没有收到事件。显示「已接入」但事件数是 0，通常是还没重启那个 agent。",
       diagRefresh: "重新检测",
@@ -744,6 +745,7 @@ export const I18N = {
       workBuddyDshHint: "DeepSeek Harness has no hook config — install the bridge plugin (see README)",
       workBuddyOrcaReadyHint: "Orca bridge plugin installed; agent status in Orca now reaches the pet.",
       workBuddyOrcaHint: "Orca needs its bridge plugin to report status (see README)",
+      workBuddyOrcaRemovedHint: "Orca bridge plugin uninstalled and its event folder removed.",
       diagnosticsHelp:
         "Shows whether each agent is wired up and whether events arrived this run. \"Connected\" with 0 events usually means the agent has not been restarted yet.",
       diagRefresh: "Re-check",

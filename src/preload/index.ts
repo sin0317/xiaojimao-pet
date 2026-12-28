@@ -56,6 +56,8 @@ const api = {
     ipcRenderer.invoke("workbuddy:install-hooks", target),
   removeWorkBuddyHooks: (target: AgentHookTarget): Promise<AgentIntegration | null> =>
     ipcRenderer.invoke("workbuddy:remove-hooks", target),
+  removeOrcaBridge: (): Promise<{ ok: boolean; error: string | null }> =>
+    ipcRenderer.invoke("orca:remove-bridge"),
   openWorkBuddyEventDir: (): void => ipcRenderer.send("workbuddy:open-event-dir"),
   showWorkBuddyStatus: (): void => ipcRenderer.send("workbuddy:show-status"),
   getDiagnostics: (): Promise<Diagnostics> => ipcRenderer.invoke("diagnostics:get"),

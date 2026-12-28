@@ -2,6 +2,15 @@
 
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 1.11.1 — 2026-12-28
+
+### 改进
+
+- **设置页可以移除 Orca 接入**
+  - Orca 已接入时显示「已接入」和「移除接入」；未接入只显示「未接入」，没有移除按钮
+  - 移除会调用 `orca plugin uninstall local.xiaojimao-orca-bridge`，并删除 `~/.xiaojimao/workbuddy-events/Orca`
+  - 卸载失败或删目录失败时，错误留在这一行的提示里，不会当成已移除
+
 ## 1.11.0 — 2026-12-27
 
 ### 新增
